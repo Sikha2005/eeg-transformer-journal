@@ -40,6 +40,7 @@ from models import (
     count_parameters,
     plot_attention_heatmap,
     plot_channel_importance,
+    select_best_f1_threshold,
     summarize_token_importance,
 )
 
@@ -107,16 +108,6 @@ def load_or_compute_norm(feature_dir: Path) -> tuple[np.ndarray, np.ndarray]:
     return mean, std
 
 
-def best_f1_threshold(labels: np.ndarray, probs: np.ndarray) -> tuple[float, float]:
-    best_thr, best_f1 = 0.5, 0.0
-    for thr in np.unique(probs):
-        score = f1_score(labels, probs >= thr, zero_division=0)
-        if score > best_f1:
-            best_f1, best_thr = float(score), float(thr)
-    return best_thr, best_f1
-
-
-@torch.inference_mode()
 def evaluate(model: nn.Module, loader: DataLoader, device: torch.device) -> tuple[np.ndarray, np.ndarray]:
     model.eval()
     labels, probs = [], []
@@ -191,7 +182,7 @@ def main() -> None:
         scheduler.step()
 
         val_y, val_p = evaluate(model, val_loader, device)
-        thr, val_f1 = best_f1_threshold(val_y, val_p)
+        thr, val_f1 = select_best_f1_threshold(val_y, val_p)
         print(f"Epoch {epoch:3d} | val F1={val_f1:.4f} thr={thr:.3f}")
         if val_f1 > best_f1 + 1e-4:
             best_f1, best_thr, best_epoch, stale = val_f1, thr, epoch, 0

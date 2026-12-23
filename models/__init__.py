@@ -14,6 +14,7 @@ from .conformer_transformer import (
     TokenFeatureStem2D,
     count_parameters,
 )
+from .metrics import select_best_f1_threshold
 from .xai import (
     attention_rollout,
     plot_attention_heatmap,
@@ -39,5 +40,6 @@ __all__ = [
     "plot_attention_heatmap",
     "plot_channel_importance",
     "plot_signal_with_importance",
+    "select_best_f1_threshold",
     "summarize_token_importance",
 ]

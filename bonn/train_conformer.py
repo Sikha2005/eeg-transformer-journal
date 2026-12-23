@@ -34,13 +34,13 @@ from models import (
     count_parameters,
     plot_attention_heatmap,
     plot_signal_with_importance,
+    select_best_f1_threshold,
     summarize_token_importance,
 )
 from utils import (
     SEED,
     EarlyStopping,
     binary_metrics,
-    f1_at_best_threshold,
     get_device,
     plot_confusion_matrix,
     plot_history,
@@ -244,7 +244,7 @@ def main() -> None:
         scheduler.step()
 
         val_labels, val_probs, val_loss = predict(model, val_loader, device)
-        thr, val_f1 = f1_at_best_threshold(val_labels, val_probs)
+        thr, val_f1 = select_best_f1_threshold(val_labels, val_probs)
         val_half = binary_metrics(val_labels, val_probs, 0.5)
         row = {
             "epoch": epoch,
