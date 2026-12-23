@@ -1,0 +1,24 @@
+{
+  "accuracy": 0.9945652173913043,
+  "precision": 0.9866666666666667,
+  "recall": 1.0,
+  "f1": 0.9932885906040269,
+  "roc_auc": 0.9979115479115479,
+  "pr_auc": 0.996552688691752,
+  "cohen_kappa": 0.9887227261583721,
+  "confusion_matrix": [
+    [
+      109,
+      1
+    ],
+    [
+      0,
+      74
+    ]
+  ],
+  "best_validation_f1": 0.9861111111111112,
+  "decision_threshold": 0.9630248546600342,
+  "best_trial": 21,
+  "best_epoch": 15,
+  "device": "cuda"
+}

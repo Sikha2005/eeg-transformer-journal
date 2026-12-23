@@ -1,0 +1,23 @@
+{
+  "best_trial": 21,
+  "best_validation_f1": 0.9861111111111112,
+  "validation_threshold": 0.9630248546600342,
+  "best_params": {
+    "d_model": 128,
+    "learning_rate": 0.0002656583016251732,
+    "batch_size": 32,
+    "nhead": 2,
+    "num_layers": 3,
+    "dim_feedforward": 512,
+    "dropout": 0.15037769796942071,
+    "weight_decay": 6.494331504360498e-07
+  },
+  "architecture": {
+    "token_dim": 32,
+    "d_model": 128,
+    "nhead": 2,
+    "num_layers": 3,
+    "dim_feedforward": 512,
+    "dropout": 0.15037769796942071
+  }
+}

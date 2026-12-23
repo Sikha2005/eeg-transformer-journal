@@ -1,0 +1,18 @@
+{
+  "accuracy": 0.9782608695652174,
+  "precision": 0.972972972972973,
+  "recall": 0.972972972972973,
+  "f1": 0.972972972972973,
+  "roc_auc": 0.9981572481572482,
+  "cohen_kappa": 0.9547911547911548,
+  "best_validation_f1": 0.9517241379310345,
+  "architecture": {
+    "input_dim": 64,
+    "hidden_dim": 128,
+    "beta": 0.9,
+    "num_steps": 10
+  },
+  "train_embeddings": "/home/pmec/Desktop/g5/chbmit_scalogram/embeddings/train_embeddings.npz",
+  "validation_embeddings": "/home/pmec/Desktop/g5/chbmit_scalogram/embeddings/validation_embeddings.npz",
+  "test_embeddings": "/home/pmec/Desktop/g5/chbmit_scalogram/embeddings/test_embeddings.npz"
+}
