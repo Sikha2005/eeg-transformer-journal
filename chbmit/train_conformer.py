@@ -37,6 +37,9 @@ from models import (
     EEGJournalTransformer,
     JournalTransformerConfig,
     attention_rollout,
+    benchmark_macs_and_latency,
+    compute_fp_per_hour,
+    compute_specificity,
     count_parameters,
     plot_attention_heatmap,
     plot_channel_importance,
@@ -51,6 +54,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--output-dir", type=Path, default=Path("outputs/chbmit_conformer"))
     p.add_argument("--seed", type=int, default=42)
     # Architecture / Ablation switches
+    p.add_argument("--compact", action="store_true",
+                   help="Use lightweight 2-layer Conformer preset (d=64, H=4, L=2, FF=128).")
     p.add_argument("--stem-type", choices=["conv", "patch"], default="conv")
     p.add_argument("--d-model", type=int, default=128)
     p.add_argument("--nhead", type=int, default=4)
@@ -64,6 +69,11 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--no-macaron-ffn", action="store_true")
     p.add_argument("--norm-type", choices=["layernorm", "rmsnorm"], default="layernorm")
     p.add_argument("--pooling", choices=["attention", "cls", "mean_max", "mean"], default="attention")
+    # Evaluation / FP-per-hour settings
+    p.add_argument("--window-stride-sec", type=float, default=2.0,
+                   help="Window stride in seconds (2.0 s for 4 s windows @ 50%% overlap).")
+    p.add_argument("--smooth-k", type=int, default=3)
+    p.add_argument("--smooth-m", type=int, default=5)
     # Optimization
     p.add_argument("--epochs", type=int, default=60)
     p.add_argument("--warmup-epochs", type=int, default=5)
@@ -108,6 +118,7 @@ def load_or_compute_norm(feature_dir: Path) -> tuple[np.ndarray, np.ndarray]:
     return mean, std
 
 
+@torch.inference_mode()
 def evaluate(model: nn.Module, loader: DataLoader, device: torch.device) -> tuple[np.ndarray, np.ndarray]:
     model.eval()
     labels, probs = [], []
@@ -120,6 +131,11 @@ def evaluate(model: nn.Module, loader: DataLoader, device: torch.device) -> tupl
 
 def main() -> None:
     args = parse_args()
+    if args.compact:
+        args.d_model = 64
+        args.nhead = 4
+        args.num_layers = 2
+        args.dim_feedforward = 128
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -202,17 +218,33 @@ def main() -> None:
     model.load_state_dict(ckpt["model"])
     test_y, test_p = evaluate(model, test_loader, device)
     pred = (test_p >= best_thr).astype(int)
+    fp_stats = compute_fp_per_hour(
+        test_y, pred,
+        stride_seconds=args.window_stride_sec,
+        smooth_k=args.smooth_k,
+        smooth_m=args.smooth_m,
+    )
+    complexity = benchmark_macs_and_latency(
+        model, torch.zeros(1, channels, token_dim, device=device)
+    )
     metrics = {
         "accuracy": float(accuracy_score(test_y, pred)),
         "precision": float(precision_score(test_y, pred, zero_division=0)),
         "recall": float(recall_score(test_y, pred, zero_division=0)),
+        "specificity": compute_specificity(test_y, pred),
         "f1": float(f1_score(test_y, pred, zero_division=0)),
         "roc_auc": float(roc_auc_score(test_y, test_p)) if len(np.unique(test_y)) == 2 else None,
         "cohen_kappa": float(cohen_kappa_score(test_y, pred)),
         "confusion_matrix": confusion_matrix(test_y, pred, labels=[0, 1]).tolist(),
+        "fp_per_hour": fp_stats["fp_per_hour"],
+        "fp_per_hour_smoothed": fp_stats["fp_per_hour_smoothed"],
+        "fp_stats": fp_stats,
         "best_epoch": best_epoch,
         "decision_threshold": best_thr,
         "params": count_parameters(model),
+        "macs_m": complexity["macs_m"],
+        "latency_ms": complexity["latency_ms"],
+        "device": str(device),
         "config": cfg.to_dict(),
     }
     (args.output_dir / "test_metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")

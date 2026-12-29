@@ -14,7 +14,12 @@ from .conformer_transformer import (
     TokenFeatureStem2D,
     count_parameters,
 )
-from .metrics import select_best_f1_threshold
+from .metrics import (
+    benchmark_macs_and_latency,
+    compute_fp_per_hour,
+    compute_specificity,
+    select_best_f1_threshold,
+)
 from .xai import (
     attention_rollout,
     plot_attention_heatmap,
@@ -36,6 +41,9 @@ __all__ = [
     "RMSNorm",
     "TokenFeatureStem2D",
     "attention_rollout",
+    "benchmark_macs_and_latency",
+    "compute_fp_per_hour",
+    "compute_specificity",
     "count_parameters",
     "plot_attention_heatmap",
     "plot_channel_importance",

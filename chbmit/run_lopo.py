@@ -16,7 +16,19 @@ from pathlib import Path
 
 import numpy as np
 
-METRIC_KEYS = ("accuracy", "precision", "recall", "f1", "roc_auc", "cohen_kappa")
+METRIC_KEYS = (
+    "accuracy",
+    "precision",
+    "recall",
+    "specificity",
+    "f1",
+    "roc_auc",
+    "cohen_kappa",
+    "fp_per_hour",
+    "fp_per_hour_smoothed",
+    "macs_m",
+    "latency_ms",
+)
 
 
 def parse_args() -> tuple[argparse.Namespace, list[str]]:
