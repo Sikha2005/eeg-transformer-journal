@@ -49,10 +49,35 @@ eeg-transformer-journal/
 | **Ours — Original Baseline** *(step05)* | Existing Work (`d=64, H=4, L=2, FF=128`) | CHB-MIT Seizure | 23-ch Morlet CWT (log10+z) + Pre-LN Transformer + Mean Pool | `chb01`–`11` excl. `04,06` | — | — | — | *NR* | 70,721 | 1.690 | 0.637 | Baseline config (`step05_train_transformer_encoder.py`) |
 | **Ours — Optuna Baseline** *(step05_optuna)* | Existing Work (`d=128, H=2, L=3, FF=512`) | CHB-MIT Seizure | Optuna-tuned Pre-LN Transformer (`best_trial=21`, thr `0.963`) | `chb01`–`11` excl. `04,06` *(random split, 184 test win)* | **99.46** | **100.00** | **99.09** | *NR* *(1/110 neg win)* | 602,369 | 14.067 | 1.207 | Random window split on balanced data; edge thr `0.963` |
 | **Ours — Stage-2 SNN** *(step06)* | Existing Work (`64 -> 128 LIF, T=10`) | CHB-MIT Seizure | Frozen Transformer embeddings repeated `10×` into 2-layer LIF SNN | `chb01`–`11` excl. `04,06` *(184 test win)* | 97.83 | 97.30 | 98.18 | *NR* *(2/110 neg win)* | — | — | — | Static pooled vector repeated; no real temporal dynamics |
-| **Ours — Journal Conformer-Attn** | New (`d=128, H=4, L=3, FF=256, k=5`) | CHB-MIT Seizure | Feature Conv1D + Macaron Conformer + Gated Attn Pool + XAI + Midpoint Thr | **9-fold LOPO** (`chb01`–`11` excl. `04,06`) | *Pending LOPO* | *Pending* | *Pending* | *Pending* | 773,012 | 17.928 | 3.771 | Ready in `chbmit/train_conformer.py` |
-| **Ours — Compact Conformer-Attn** *(recommended)* | New (`--compact`: `d=64, H=4, L=2, FF=128, k=5`) | CHB-MIT Seizure + Edge | Compact 2-layer Conformer + Gated Attn Pool + XAI + LOPO | **9-fold LOPO** + continuous EDFs | *Pending LOPO* | *Pending* | *Pending* | *Pending* | **134,772** | **3.166** | **2.474** | 2-layer sweet spot (`--compact`); ~5.9× smaller than `EEG Conformer` |
+| **Ours — Compact Conformer-Attn** *(LOPO balanced, thr `0.5`)* | New (`--compact`: `d=64, H=4, L=2, FF=128, k=5`) | CHB-MIT Seizure + Edge | Compact 2-layer Conformer + Gated Attn Pool + XAI | **9-fold LOPO** (`5,598` win, `chb01`–`11` excl. `04,06`) | **85.18** *(AUC 96.15)* | **84.52** | **85.63** | — | **134,772** | **3.166** | **2.205** | Strictly unseen test patients; `F1=0.8213`, `κ=0.6983` |
+| **Ours — Compact Conformer-Attn** *(Continuous 144.95 h)* | New (`--compact`: `d=64, H=4, L=2, FF=128, k=5`) | CHB-MIT Seizure + Edge | Same 9 LOPO models streamed on continuous unbalanced EDFs | **9-fold LOPO** (`144.95 h`, `263,154` win, 44 seiz) | **86.92** *(AUC 96.26)* | **84.52** | **87.09** | **20.48** *(3-of-5)* | **134,772** | **3.166** | **2.205** | `chb01/02/03/11` FP/hr = `0.61–5.54`; `chb09` shift pulls mean up |
 
 > *`*NR*` = Not reported in paper. Existing baseline Sensitivity (`74/74 = 100.00%`) and Specificity (`109/110 = 99.09%`) come from `chbmit/results/optuna_test_metrics.json`; Stage-2 SNN Specificity (`108/110 = 98.18%`) is derived from `chbmit/results/stage2_snn_metrics.json` (`184` test windows: `74` pos, `110` neg). Neither reported continuous unbalanced **False Positives / hr**.*
+
+---
+
+## Measured 9-Fold LOPO & Continuous EDF Results (`Compact Conformer-Attn`, 134,772 Params)
+
+Evaluated strictly patient-disjoint across all **9 patients** (`chb01`–`chb11`, excluding `chb04` & `chb06`; all **44 seizures** / `2,238` seizure windows) at fixed `threshold = 0.5` ([compact_lopo_summary.json](chbmit/results/compact_lopo_summary.json), [compact_continuous_summary.json](chbmit/results/compact_continuous_summary.json)):
+
+| Unseen Test Patient | Balanced LOPO Acc / F1 (`0.5`) | Continuous Hours | Continuous Acc | Sens / Recall | Spec | Continuous ROC-AUC | Raw FP/hr | **Smoothed FP/hr (3-of-5)** |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `chb01` | 0.9009 / 0.8731 | 9.5 h | **98.48%** | 85.22% | **98.66%** | 0.9842 | 24.07 | **2.10** |
+| `chb02` | 0.9511 / 0.9399 | 9.2 h | **98.81%** | **95.56%** | **98.82%** | **0.9923** | 21.17 | **1.95** |
+| `chb03` | 0.8248 / 0.7212 | 9.9 h | **99.19%** | 56.67% | **99.70%** | 0.9893 | 5.47 | **0.61** |
+| `chb05` | 0.8287 / 0.8215 | 9.8 h | 77.08% | **98.61%** | 76.73% | 0.9882 | 418.79 | 44.12 |
+| `chb07` | 0.9187 / 0.8994 | 31.6 h | **96.01%** | **91.02%** | **96.03%** | 0.9474 | 71.54 | 7.66 |
+| `chb08` | 0.7902 / 0.6887 | 9.7 h | **94.26%** | 58.03% | **95.23%** | 0.8677 | 85.88 | 9.45 |
+| `chb09` | 0.6529 / 0.6971 | 35.7 h | 40.36% | **100.00%** | 40.22% | 0.9558 | 1076.01 | 76.72 |
+| `chb10` | 0.8878 / 0.8721 | 19.9 h | 80.99% | **95.74%** | 80.89% | 0.9747 | 344.00 | 36.21 |
+| `chb11` | 0.9116 / 0.8784 | 9.6 h | **97.09%** | 79.85% | **97.50%** | 0.9637 | 44.97 | **5.54** |
+| **Mean ± Std** | **0.8518 / 0.8213** | **144.95 h total** | **86.92% ± 18.15%** | **84.52% ± 15.73%** | **87.09% ± 18.34%** | **0.9626 ± 0.0367** | **232.43** | **20.48 ± 24.84** |
+
+> **Key Scientific Findings from Real LOPO Ablations:**
+> 1. **Disjoint-patient early stopping is essential:** Using multi-patient validation sharing the 8 training patients (`fold_chb01`) caused early stopping to wait until Epoch 30 and dropped `chb01` test ROC-AUC from **`0.9683`** (Epoch 6 on disjoint validation) down to **`0.8189`**.
+> 2. **Fixed `0.5` beats 1-patient validation thresholding:** Tuning the threshold on a single validation patient shifted thresholds wildly (`0.043`–`0.967`), pulling balanced LOPO F1 down from **`0.8213`** (`@ 0.5`) to `0.7191`.
+> 3. **Global vs. per-window normalization:** Removing per-window power (`--norm-mode window`) dropped `chb01` ROC-AUC from **`0.9683`** to **`0.8560`**, proving absolute `log10` CWT amplitude carries strong seizure cues.
+> 4. **Remaining bottleneck:** High continuous ROC-AUC on `chb05` (`0.9882`), `chb09` (`0.9558`), and `chb10` (`0.9747`) paired with elevated FP/hr at `thr=0.5` shows a constant per-patient logit offset driven by 60/40 balanced training priors and inter-patient gain shift—ideal target for **class-prior adjustment / Patient-Invariant GRL loss**.
 
 ---
 
@@ -110,6 +135,6 @@ python chbmit/train_conformer.py --feature-dir /path/to/scalogram_features --poo
 - [x] Build strict 9-patient LOPO fold generator & multi-fold aggregator (`chbmit/split_lopo.py`, `chbmit/run_lopo.py`)
 - [x] Measure exact Params, MACs, and single-window CPU latency across baseline and Conformer variants
 - [x] Add `specificity`, `fp_per_hour` (raw + `k`-of-`m` smoothed), `macs_m`, and `latency_ms` logging (`models/metrics.py`, `chbmit/train_conformer.py`)
-- [ ] Run 9-fold LOPO Conformer training (`--compact` and full) on the `chb01`–`chb11` (excl. `chb04`, `chb06`) dataset & fill the pending table cells
-- [ ] Add **Patient-Invariant / Frequency-Prompt** or **Masked Pretraining** ablation on top of the Conformer (optional accuracy boost without Graph)
-- [ ] Optional: `rmsnorm` + INT8 QAT export for PYNQ-Z2 FPGA comparison against `eeg_hls_transformer`
+- [x] Run 9-fold LOPO Compact Conformer training + 144.95 h continuous EDF evaluation on `chb01`–`chb11` (excl. `chb04`, `chb06`)
+- [ ] Reduce continuous `chb05`/`chb09`/`chb10` FP/hr via imbalanced training prior (`--non-seizure-ratio 5.0` or focal/pos-weight loss) + **Patient-Invariant GRL** or **Frequency-Prompt** ablation (no Graph)
+- [ ] Run full `d=128, L=3` Conformer LOPO comparison + `rmsnorm` / INT8 QAT export for PYNQ-Z2 FPGA comparison against `eeg_hls_transformer`

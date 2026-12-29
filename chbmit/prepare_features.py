@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import warnings
 from pathlib import Path
@@ -25,6 +26,8 @@ import mne
 import numpy as np
 import pandas as pd
 import pywt
+import torch
+from scipy.fft import next_fast_len
 
 warnings.filterwarnings("ignore", message="Channel names are not unique", category=RuntimeWarning)
 
@@ -98,13 +101,58 @@ def resolve_canonical_picks(ch_names: list[str]) -> list[int]:
     return bipolar[:23]
 
 
+_CWT_CACHE: dict[int, tuple[torch.Tensor, list[tuple[int, int, int, int]]]] = {}
+
+
+def _get_morlet_bank(sig_len: int) -> tuple[torch.Tensor, list[tuple[int, int, int, int]]]:
+    if sig_len in _CWT_CACHE:
+        return _CWT_CACHE[sig_len]
+    int_psi, x_grid = pywt.integrate_wavelet(pywt.ContinuousWavelet("morl"), precision=12)
+    int_psi = int_psi.astype(np.float32)
+    x_grid = x_grid.astype(np.float32)
+    step = float(x_grid[1] - x_grid[0])
+
+    raw_filters: list[tuple[int, np.ndarray]] = []
+    for s in SCALES:
+        j = np.arange(s * (x_grid[-1] - x_grid[0]) + 1) / (s * step)
+        j = j.astype(int)
+        if j[-1] >= int_psi.size:
+            j = np.extract(j < int_psi.size, j)
+        raw_filters.append((int(s), int_psi[j][::-1].copy()))
+
+    max_m = max(len(f) for _, f in raw_filters)
+    nfft = next_fast_len(sig_len + max_m - 1)
+    wav_rfft = torch.zeros((len(SCALES), nfft // 2 + 1), dtype=torch.complex64)
+    meta: list[tuple[int, int, int, int]] = []
+    for si, (s, filt) in enumerate(raw_filters):
+        m = len(filt)
+        k = torch.zeros(nfft, dtype=torch.float32)
+        k[:m] = torch.from_numpy(filt)
+        wav_rfft[si] = torch.fft.rfft(k)
+        conv_len = sig_len + m - 1
+        coef_len = conv_len - 1
+        d = (coef_len - sig_len) / 2.0
+        meta.append((s, conv_len, math.floor(d), coef_len - math.ceil(d)))
+    _CWT_CACHE[sig_len] = (wav_rfft, meta)
+    return wav_rfft, meta
+
+
 def scalogram_batch(windows: np.ndarray) -> np.ndarray:
-    """Compute Morlet scalogram mean power (N, 23, 32) for a batch of windows (N, 23, 1024)."""
-    feats = np.empty((len(windows), windows.shape[1], len(SCALES)), dtype=np.float32)
-    for i, win in enumerate(windows):
-        coefs, _ = pywt.cwt(win, SCALES, "morl", sampling_period=1.0 / SAMPLING_RATE, method="fft", axis=-1)
-        feats[i] = np.mean(np.abs(coefs) ** 2, axis=-1).transpose(1, 0)
-    return feats
+    """Exact vectorized Morlet scalogram mean power (N, 23, 32) matching pywt.cwt."""
+    if windows.ndim != 3:
+        raise ValueError(f"Expected (N, C, L) windows, got {windows.shape}")
+    sig_len = windows.shape[-1]
+    wav_rfft, meta = _get_morlet_bank(sig_len)
+    nfft = (wav_rfft.shape[-1] - 1) * 2
+    wt = torch.from_numpy(np.ascontiguousarray(windows, dtype=np.float32))
+    x_fft = torch.fft.rfft(wt, n=nfft, dim=-1)
+    conv = torch.fft.irfft(x_fft.unsqueeze(2) * wav_rfft.view(1, 1, len(SCALES), -1), n=nfft, dim=-1)
+    feats = torch.empty((wt.shape[0], wt.shape[1], len(SCALES)), dtype=torch.float32)
+    for si, (s, conv_len, sl_start, sl_end) in enumerate(meta):
+        coef = -math.sqrt(s) * torch.diff(conv[:, :, si, :conv_len], dim=-1)
+        coef = coef[:, :, sl_start:sl_end]
+        feats[:, :, si] = (coef * coef).mean(dim=-1)
+    return feats.numpy()
 
 
 def extract_patient_features(

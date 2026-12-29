@@ -77,6 +77,13 @@ def main() -> None:
             aggregate[key] = {"mean": None, "std": None, "n_folds": 0}
 
     summary = {"n_folds": len(fold_results), "aggregate": aggregate, "folds": fold_results}
+    half_keys = ("accuracy", "precision", "recall", "specificity", "f1", "cohen_kappa", "fp_per_hour", "fp_per_hour_smoothed")
+    if all("at_threshold_0_5" in r for r in fold_results):
+        agg_half = {}
+        for key in half_keys:
+            vals = [r["at_threshold_0_5"][key] for r in fold_results if r["at_threshold_0_5"].get(key) is not None]
+            agg_half[key] = {"mean": float(np.mean(vals)), "std": float(np.std(vals)), "n_folds": len(vals)} if vals else None
+        summary["aggregate_at_0_5"] = agg_half
     out_path = args.output_dir / "lopo_summary.json"
     out_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print("\n=== LOPO Summary (mean +/- std) ===")

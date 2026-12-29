@@ -22,6 +22,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from sklearn.model_selection import train_test_split
 
 DEFAULT_EXCLUDED = ("chb04", "chb06")
 
@@ -36,6 +37,12 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--patients", nargs="*", default=None,
                    help="Explicit patient IDs to include (default: all in metadata minus --exclude-patients).")
     p.add_argument("--exclude-patients", nargs="*", default=list(DEFAULT_EXCLUDED))
+    p.add_argument("--val-mode", choices=["single_patient", "multi"], default="single_patient",
+                   help="'single_patient' holds out 1 full disjoint patient for early stopping "
+                        "(prevents memorizing training patients); 'multi' holds out --val-ratio "
+                        "stratified windows across non-test patients.")
+    p.add_argument("--val-ratio", type=float, default=0.15)
+    p.add_argument("--seed", type=int, default=42)
     return p.parse_args()
 
 
@@ -77,16 +84,34 @@ def main() -> None:
     manifest: list[dict] = []
 
     for i, test_patient in enumerate(patients):
-        # Deterministic cyclic validation patient (disjoint from both train and test).
-        val_patient = patients[(i + 1) % len(patients)]
-        train_patients = [p for p in patients if p not in (test_patient, val_patient)]
-
-        assert test_patient not in train_patients and val_patient not in train_patients
-        assert test_patient != val_patient
-
         test_mask = patient_col == test_patient
-        val_mask = patient_col == val_patient
-        train_mask = np.isin(patient_col, train_patients)
+        non_test_patients = [p for p in patients if p != test_patient]
+
+        if args.val_mode == "single_patient":
+            val_patient = patients[(i + 1) % len(patients)]
+            train_patients = [p for p in patients if p not in (test_patient, val_patient)]
+            assert test_patient not in train_patients and val_patient not in train_patients
+            assert test_patient != val_patient
+            val_mask = patient_col == val_patient
+            train_mask = np.isin(patient_col, train_patients)
+            val_desc = val_patient
+        else:
+            non_test_idx = np.flatnonzero(~test_mask)
+            strata = np.array([f"{patient_col[idx]}_{int(y_all[idx])}" for idx in non_test_idx])
+            tr_idx, va_idx = train_test_split(
+                non_test_idx,
+                test_size=args.val_ratio,
+                random_state=args.seed,
+                stratify=strata,
+            )
+            train_mask = np.zeros(len(y_all), dtype=bool)
+            val_mask = np.zeros(len(y_all), dtype=bool)
+            train_mask[tr_idx] = True
+            val_mask[va_idx] = True
+            train_patients = non_test_patients
+            val_patient = f"multi({len(non_test_patients)} patients)"
+            val_desc = val_patient
+
         assert not (test_mask & train_mask).any()
         assert not (val_mask & train_mask).any()
         assert not (test_mask & val_mask).any()
@@ -111,6 +136,7 @@ def main() -> None:
         summary = {
             "fold": test_patient,
             "test_patient": test_patient,
+            "validation_mode": args.val_mode,
             "validation_patient": val_patient,
             "train_patients": train_patients,
             "counts": counts,
@@ -119,7 +145,7 @@ def main() -> None:
         manifest.append(summary)
         print(
             f"Fold {test_patient}: train={counts['train']['n']} "
-            f"(pos={counts['train']['seizure']}), val={val_patient} ({counts['validation']['n']}), "
+            f"(pos={counts['train']['seizure']}), val={val_desc} ({counts['validation']['n']}), "
             f"test={test_patient} ({counts['test']['n']})"
         )
 

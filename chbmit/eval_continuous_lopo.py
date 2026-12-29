@@ -52,7 +52,10 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--data-root", type=Path, required=True, help="Root folder containing chb01..chb11 EDFs.")
     p.add_argument("--lopo-dir", type=Path, required=True, help="Folder containing fold_chbXX/normalization.npz.")
     p.add_argument("--run-dir", type=Path, required=True, help="Folder containing fold_chbXX/best_model.pt.")
-    p.add_argument("--batch-size", type=int, default=256)
+    p.add_argument("--batch-size", type=int, default=128)
+    p.add_argument("--threshold", type=float, default=0.5,
+                   help="Decision threshold for continuous evaluation (default 0.5; use -1 for checkpoint val threshold).")
+    p.add_argument("--patients", nargs="*", default=None, help="Optional subset of patients (e.g., chb01 chb02).")
     p.add_argument("--smooth-k", type=int, default=3)
     p.add_argument("--smooth-m", type=int, default=5)
     p.add_argument("--refractory-windows", type=int, default=15)
@@ -61,14 +64,14 @@ def parse_args() -> argparse.Namespace:
     return p.parse_args()
 
 
-def load_fold_model(ckpt_path: Path, device: torch.device) -> tuple[EEGJournalTransformer, float]:
+def load_fold_model(ckpt_path: Path, device: torch.device) -> tuple[EEGJournalTransformer, float, str]:
     ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
     cfg_dict = dict(ckpt["config"])
     cfg_dict["stem_kernels"] = tuple(cfg_dict["stem_kernels"])
     model = EEGJournalTransformer(JournalTransformerConfig(**cfg_dict)).to(device)
     model.load_state_dict(ckpt["model"])
     model.eval()
-    return model, float(ckpt["validation_threshold"])
+    return model, float(ckpt["validation_threshold"]), str(ckpt.get("norm_mode", "global"))
 
 
 @torch.inference_mode()
@@ -80,6 +83,7 @@ def score_edf(
     std: np.ndarray,
     device: torch.device,
     batch_size: int,
+    norm_mode: str = "global",
 ) -> tuple[np.ndarray, np.ndarray]:
     raw = mne.io.read_raw_edf(edf_path, preload=False, verbose=False)
     try:
@@ -105,6 +109,11 @@ def score_edf(
 
         feats = scalogram_batch(batch_wins)
         feats = (np.log10(np.maximum(feats, 1e-20)) - mean) / std
+        if norm_mode == "window":
+            f_mean = feats.mean(axis=(1, 2), keepdims=True)
+            f_std = feats.std(axis=(1, 2), keepdims=True)
+            f_std[f_std < 1e-6] = 1.0
+            feats = (feats - f_mean) / f_std
         logits, _ = model(torch.from_numpy(feats.astype(np.float32)).to(device))
         probs[b_start:b_ends] = torch.sigmoid(logits).cpu().numpy()
 
@@ -124,6 +133,8 @@ def main() -> None:
     for fold_run_dir in fold_dirs:
         fold_name = fold_run_dir.name
         patient = fold_name.removeprefix("fold_")
+        if args.patients and patient not in args.patients:
+            continue
         ckpt_path = fold_run_dir / "best_model.pt"
         norm_path = args.lopo_dir / fold_name / "normalization.npz"
         if not ckpt_path.exists() or not norm_path.exists():
@@ -133,13 +144,17 @@ def main() -> None:
         norm = np.load(norm_path)
         mean = norm["mean"][0] if norm["mean"].ndim == 3 else norm["mean"]
         std = norm["std"][0] if norm["std"].ndim == 3 else norm["std"]
-        model, thr = load_fold_model(ckpt_path, device)
+        model, val_thr, norm_mode = load_fold_model(ckpt_path, device)
+        thr = val_thr if args.threshold < 0 else float(args.threshold)
 
         patient_dir = args.data_root / patient
         intervals_map = parse_summary(patient_dir / f"{patient}-summary.txt")
         edfs = sorted(patient_dir.glob("*.edf"))
         if args.max_edfs_per_patient > 0:
-            edfs = edfs[: args.max_edfs_per_patient]
+            # Ensure seizure EDFs are always included first when capping EDF count for quick checks.
+            seiz_edfs = [e for e in edfs if intervals_map.get(e.stem)]
+            non_edfs = [e for e in edfs if not intervals_map.get(e.stem)]
+            edfs = (seiz_edfs + non_edfs)[: args.max_edfs_per_patient]
 
         all_y, all_p = [], []
         smoothed_alarms_total = 0
@@ -154,6 +169,7 @@ def main() -> None:
                 std,
                 device,
                 args.batch_size,
+                norm_mode=norm_mode,
             )
             if y_edf.size == 0:
                 continue

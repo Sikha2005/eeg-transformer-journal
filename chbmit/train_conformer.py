@@ -69,7 +69,10 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--no-macaron-ffn", action="store_true")
     p.add_argument("--norm-type", choices=["layernorm", "rmsnorm"], default="layernorm")
     p.add_argument("--pooling", choices=["attention", "cls", "mean_max", "mean"], default="attention")
-    # Evaluation / FP-per-hour settings
+    # Evaluation / FP-per-hour & normalization settings
+    p.add_argument("--norm-mode", choices=["global", "window"], default="global",
+                   help="'global' uses training-cohort z-score; 'window' also standardizes each "
+                        "(23, 32) log10 scalogram per window to remove unseen-patient baseline amplitude drift.")
     p.add_argument("--window-stride-sec", type=float, default=2.0,
                    help="Window stride in seconds (2.0 s for 4 s windows @ 50%% overlap).")
     p.add_argument("--smooth-k", type=int, default=3)
@@ -86,11 +89,12 @@ def parse_args() -> argparse.Namespace:
 
 
 class CHBMITScalogramDataset(Dataset):
-    def __init__(self, feature_dir: Path, split: str, mean: np.ndarray, std: np.ndarray):
+    def __init__(self, feature_dir: Path, split: str, mean: np.ndarray, std: np.ndarray, norm_mode: str = "global"):
         self.features = np.load(feature_dir / f"{split}_X.npy", mmap_mode="r")
         self.labels = np.load(feature_dir / f"{split}_y.npy", mmap_mode="r")
         self.mean = mean
         self.std = std
+        self.norm_mode = norm_mode
 
     def __len__(self) -> int:
         return len(self.labels)
@@ -99,6 +103,9 @@ class CHBMITScalogramDataset(Dataset):
         x = np.array(self.features[idx], dtype=np.float32, copy=True)
         x = np.log10(np.maximum(x, 1e-20))
         x = (x - self.mean) / self.std
+        if self.norm_mode == "window":
+            w_std = float(x.std()) or 1.0
+            x = (x - float(x.mean())) / w_std
         return torch.from_numpy(x), torch.tensor(float(self.labels[idx]), dtype=torch.float32)
 
 
@@ -143,7 +150,10 @@ def main() -> None:
 
     mean, std = load_or_compute_norm(args.feature_dir)
     channels, token_dim = mean.shape
-    datasets = {s: CHBMITScalogramDataset(args.feature_dir, s, mean, std) for s in ("train", "validation", "test")}
+    datasets = {
+        s: CHBMITScalogramDataset(args.feature_dir, s, mean, std, norm_mode=args.norm_mode)
+        for s in ("train", "validation", "test")
+    }
     train_loader = DataLoader(datasets["train"], batch_size=args.batch_size, shuffle=True)
     val_loader = DataLoader(datasets["validation"], batch_size=256, shuffle=False)
     test_loader = DataLoader(datasets["test"], batch_size=256, shuffle=False)
@@ -208,6 +218,7 @@ def main() -> None:
                 "epoch": epoch,
                 "validation_f1": val_f1,
                 "validation_threshold": thr,
+                "norm_mode": args.norm_mode,
             }, ckpt_path)
         else:
             stale += 1
@@ -218,8 +229,15 @@ def main() -> None:
     model.load_state_dict(ckpt["model"])
     test_y, test_p = evaluate(model, test_loader, device)
     pred = (test_p >= best_thr).astype(int)
+    pred_half = (test_p >= 0.5).astype(int)
     fp_stats = compute_fp_per_hour(
         test_y, pred,
+        stride_seconds=args.window_stride_sec,
+        smooth_k=args.smooth_k,
+        smooth_m=args.smooth_m,
+    )
+    fp_stats_half = compute_fp_per_hour(
+        test_y, pred_half,
         stride_seconds=args.window_stride_sec,
         smooth_k=args.smooth_k,
         smooth_m=args.smooth_m,
@@ -239,8 +257,20 @@ def main() -> None:
         "fp_per_hour": fp_stats["fp_per_hour"],
         "fp_per_hour_smoothed": fp_stats["fp_per_hour_smoothed"],
         "fp_stats": fp_stats,
+        "at_threshold_0_5": {
+            "accuracy": float(accuracy_score(test_y, pred_half)),
+            "precision": float(precision_score(test_y, pred_half, zero_division=0)),
+            "recall": float(recall_score(test_y, pred_half, zero_division=0)),
+            "specificity": compute_specificity(test_y, pred_half),
+            "f1": float(f1_score(test_y, pred_half, zero_division=0)),
+            "cohen_kappa": float(cohen_kappa_score(test_y, pred_half)),
+            "confusion_matrix": confusion_matrix(test_y, pred_half, labels=[0, 1]).tolist(),
+            "fp_per_hour": fp_stats_half["fp_per_hour"],
+            "fp_per_hour_smoothed": fp_stats_half["fp_per_hour_smoothed"],
+        },
         "best_epoch": best_epoch,
         "decision_threshold": best_thr,
+        "norm_mode": args.norm_mode,
         "params": count_parameters(model),
         "macs_m": complexity["macs_m"],
         "latency_ms": complexity["latency_ms"],
