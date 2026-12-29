@@ -18,9 +18,13 @@ eeg-transformer-journal/
 ├── chbmit/
 │   ├── original/                  # Original CHB-MIT step01–step06 scripts (baseline + Optuna + SNN)
 │   ├── results/                   # Baseline Optuna & Stage-2 SNN test metrics JSONs
+│   ├── download_chbmit.py         # Parallel resumable PhysioNet downloader (SHA256 verified)
+│   ├── prepare_features.py        # Canonical 23-ch Morlet CWT extractor (fixes chb07-11 & chb11 bugs)
 │   ├── split_lopo.py              # Strict 9-patient LOPO fold builder (excl. chb04, chb06)
 │   ├── run_lopo.py                # Runs train_conformer.py across all LOPO folds + mean±std
-│   └── train_conformer.py         # Conformer/Transformer + Attention/CLS + XAI training script
+│   ├── eval_continuous_lopo.py    # Streams full continuous EDFs for clinical FP/hour
+│   ├── train_conformer.py         # Conformer/Transformer + Attention/CLS + XAI training script
+│   └── DATASET_INFO.md            # PhysioNet cohort details, citations & preprocessing bug audit
 ├── bonn/                          # Archived Bonn dataset baseline & experiments
 ├── scripts/
 │   └── verify_models.py           # Forward/backward, attention, XAI & param-count checks
@@ -72,16 +76,26 @@ eeg-transformer-journal/
 # Verify model shapes, gradients, attention normalization, and XAI plotting
 python scripts/verify_models.py
 
-# 1. Build 9 patient-disjoint LOPO folds (run where balanced_train_X/y.npy & metadata live)
+# 0. Download CHB-MIT (chb01-11 excl. chb04, chb06) & extract clean 23-ch scalogram features
+python chbmit/download_chbmit.py --output-dir D:/chbmit_dataset --workers 8
+python chbmit/prepare_features.py --data-root D:/chbmit_dataset --output-dir D:/chbmit_features
+
+# 1. Build 9 patient-disjoint LOPO folds
 python chbmit/split_lopo.py \
-  --feature-dir /path/to/chbmit_scalogram/scalogram_features \
-  --output-dir /path/to/chbmit_scalogram/lopo_folds
+  --feature-dir D:/chbmit_features \
+  --output-dir D:/chbmit_lopo_folds
 
 # 2. Train & evaluate across all 9 LOPO folds (compact 2-layer Conformer)
 python chbmit/run_lopo.py \
-  --lopo-dir /path/to/chbmit_scalogram/lopo_folds \
+  --lopo-dir D:/chbmit_lopo_folds \
   --output-dir outputs/chbmit_lopo_compact \
   --compact --pooling attention --stem-type conv
+
+# 3. Measure true clinical Sensitivity, Specificity & FP/hour on full continuous EDFs
+python chbmit/eval_continuous_lopo.py \
+  --data-root D:/chbmit_dataset \
+  --lopo-dir D:/chbmit_lopo_folds \
+  --run-dir outputs/chbmit_lopo_compact
 
 # Single-split run (e.g., if testing with existing train/validation/test .npy)
 python chbmit/train_conformer.py --feature-dir /path/to/scalogram_features --pooling attention
