@@ -85,6 +85,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--lr", type=float, default=2.5e-4)
     p.add_argument("--weight-decay", type=float, default=1e-2)
     p.add_argument("--label-smoothing", type=float, default=0.05)
+    p.add_argument("--pos-weight", type=float, default=1.0,
+                   help="Positive-class BCE weight (>1 boosts recall on imbalanced training splits).")
     return p.parse_args()
 
 
@@ -189,7 +191,8 @@ def main() -> None:
         return max(0.05, 0.5 * (1.0 + np.cos(np.pi * progress)))
 
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda)
-    loss_fn = nn.BCEWithLogitsLoss()
+    pos_w = torch.tensor([args.pos_weight], device=device) if args.pos_weight != 1.0 else None
+    loss_fn = nn.BCEWithLogitsLoss(pos_weight=pos_w)
 
     best_f1, best_thr, best_epoch, stale = -1.0, 0.5, 0, 0
     ckpt_path = args.output_dir / "best_model.pt"

@@ -1,0 +1,878 @@
+{
+  "n_folds": 9,
+  "aggregate": {
+    "accuracy": {
+      "mean": 0.8987915546694725,
+      "std": 0.06184978897466257,
+      "n_folds": 9
+    },
+    "precision": {
+      "mean": 0.6906475415144666,
+      "std": 0.29754447052914484,
+      "n_folds": 9
+    },
+    "recall": {
+      "mean": 0.704735058276332,
+      "std": 0.3596950445472598,
+      "n_folds": 9
+    },
+    "specificity": {
+      "mean": 0.9376028539481003,
+      "std": 0.07735173548362997,
+      "n_folds": 9
+    },
+    "f1": {
+      "mean": 0.6372037580352853,
+      "std": 0.31346920394553873,
+      "n_folds": 9
+    },
+    "roc_auc": {
+      "mean": 0.941310543134946,
+      "std": 0.08726098573910354,
+      "n_folds": 9
+    },
+    "cohen_kappa": {
+      "mean": 0.596231486856942,
+      "std": 0.30815178612555916,
+      "n_folds": 9
+    },
+    "fp_per_hour": {
+      "mean": 112.31486289341932,
+      "std": 139.23312387053394,
+      "n_folds": 9
+    },
+    "fp_per_hour_smoothed": {
+      "mean": 4.7424798239178285,
+      "std": 11.027715256647069,
+      "n_folds": 9
+    },
+    "macs_m": {
+      "mean": 3.1656,
+      "std": 0.0,
+      "n_folds": 9
+    },
+    "latency_ms": {
+      "mean": 3.947579555420412,
+      "std": 2.5269930281731465,
+      "n_folds": 9
+    }
+  },
+  "folds": [
+    {
+      "accuracy": 0.9108695652173913,
+      "precision": 0.7098039215686275,
+      "recall": 0.7869565217391304,
+      "specificity": 0.9356521739130435,
+      "f1": 0.7463917525773196,
+      "roc_auc": 0.9321739130434783,
+      "cohen_kappa": 0.6925,
+      "confusion_matrix": [
+        [
+          1076,
+          74
+        ],
+        [
+          49,
+          181
+        ]
+      ],
+      "fp_per_hour": 115.82608695652175,
+      "fp_per_hour_smoothed": 0.0,
+      "fp_stats": {
+        "stride_seconds": 2.0,
+        "non_seizure_windows": 1150,
+        "non_seizure_hours": 0.6388888888888888,
+        "raw_false_positives": 74,
+        "fp_per_hour": 115.82608695652175,
+        "smoothed_false_alarms": 0,
+        "fp_per_hour_smoothed": 0.0
+      },
+      "at_threshold_0_5": {
+        "accuracy": 0.8840579710144928,
+        "precision": 0.6129032258064516,
+        "recall": 0.8260869565217391,
+        "specificity": 0.8956521739130435,
+        "f1": 0.7037037037037037,
+        "cohen_kappa": 0.6335877862595419,
+        "confusion_matrix": [
+          [
+            1030,
+            120
+          ],
+          [
+            40,
+            190
+          ]
+        ],
+        "fp_per_hour": 187.82608695652175,
+        "fp_per_hour_smoothed": 0.0
+      },
+      "best_epoch": 4,
+      "decision_threshold": 0.6797329187393188,
+      "norm_mode": "global",
+      "params": 134772,
+      "macs_m": 3.1656,
+      "latency_ms": 3.654330000281334,
+      "device": "cpu",
+      "config": {
+        "input_mode": "tokens_2d",
+        "segment_length": 1024,
+        "patch_size": 32,
+        "num_tokens": 23,
+        "token_dim": 32,
+        "stem_type": "conv",
+        "stem_kernels": [
+          15,
+          31,
+          63
+        ],
+        "d_model": 64,
+        "nhead": 4,
+        "num_layers": 2,
+        "dim_feedforward": 128,
+        "dropout": 0.15,
+        "attn_dropout": 0.1,
+        "drop_path_rate": 0.1,
+        "use_conv_module": true,
+        "conv_kernel_size": 5,
+        "use_macaron_ffn": true,
+        "norm_type": "layernorm",
+        "positional_encoding": "learnable",
+        "pooling": "attention",
+        "head_dropout": 0.1,
+        "num_classes": 1
+      },
+      "fold": "fold_chb01"
+    },
+    {
+      "accuracy": 0.9740740740740741,
+      "precision": 0.9318181818181818,
+      "recall": 0.9111111111111111,
+      "specificity": 0.9866666666666667,
+      "f1": 0.9213483146067416,
+      "roc_auc": 0.9912839506172839,
+      "cohen_kappa": 0.905829596412556,
+      "confusion_matrix": [
+        [
+          444,
+          6
+        ],
+        [
+          8,
+          82
+        ]
+      ],
+      "fp_per_hour": 24.0,
+      "fp_per_hour_smoothed": 0.0,
+      "fp_stats": {
+        "stride_seconds": 2.0,
+        "non_seizure_windows": 450,
+        "non_seizure_hours": 0.25,
+        "raw_false_positives": 6,
+        "fp_per_hour": 24.0,
+        "smoothed_false_alarms": 0,
+        "fp_per_hour_smoothed": 0.0
+      },
+      "at_threshold_0_5": {
+        "accuracy": 0.9814814814814815,
+        "precision": 0.9878048780487805,
+        "recall": 0.9,
+        "specificity": 0.9977777777777778,
+        "f1": 0.9418604651162791,
+        "cohen_kappa": 0.9308755760368663,
+        "confusion_matrix": [
+          [
+            449,
+            1
+          ],
+          [
+            9,
+            81
+          ]
+        ],
+        "fp_per_hour": 4.0,
+        "fp_per_hour_smoothed": 0.0
+      },
+      "best_epoch": 8,
+      "decision_threshold": 0.11803540587425232,
+      "norm_mode": "global",
+      "params": 134772,
+      "macs_m": 3.1656,
+      "latency_ms": 2.6446440001018345,
+      "device": "cpu",
+      "config": {
+        "input_mode": "tokens_2d",
+        "segment_length": 1024,
+        "patch_size": 32,
+        "num_tokens": 23,
+        "token_dim": 32,
+        "stem_type": "conv",
+        "stem_kernels": [
+          15,
+          31,
+          63
+        ],
+        "d_model": 64,
+        "nhead": 4,
+        "num_layers": 2,
+        "dim_feedforward": 128,
+        "dropout": 0.15,
+        "attn_dropout": 0.1,
+        "drop_path_rate": 0.1,
+        "use_conv_module": true,
+        "conv_kernel_size": 5,
+        "use_macaron_ffn": true,
+        "norm_type": "layernorm",
+        "positional_encoding": "learnable",
+        "pooling": "attention",
+        "head_dropout": 0.1,
+        "num_classes": 1
+      },
+      "fold": "fold_chb02"
+    },
+    {
+      "accuracy": 0.8333333333333334,
+      "precision": 0.0,
+      "recall": 0.0,
+      "specificity": 1.0,
+      "f1": 0.0,
+      "roc_auc": 0.9924172335600907,
+      "cohen_kappa": 0.0,
+      "confusion_matrix": [
+        [
+          1050,
+          0
+        ],
+        [
+          210,
+          0
+        ]
+      ],
+      "fp_per_hour": 0.0,
+      "fp_per_hour_smoothed": 0.0,
+      "fp_stats": {
+        "stride_seconds": 2.0,
+        "non_seizure_windows": 1050,
+        "non_seizure_hours": 0.5833333333333334,
+        "raw_false_positives": 0,
+        "fp_per_hour": 0.0,
+        "smoothed_false_alarms": 0,
+        "fp_per_hour_smoothed": 0.0
+      },
+      "at_threshold_0_5": {
+        "accuracy": 0.876984126984127,
+        "precision": 0.9508196721311475,
+        "recall": 0.2761904761904762,
+        "specificity": 0.9971428571428571,
+        "f1": 0.4280442804428044,
+        "cohen_kappa": 0.3816489361702128,
+        "confusion_matrix": [
+          [
+            1047,
+            3
+          ],
+          [
+            152,
+            58
+          ]
+        ],
+        "fp_per_hour": 5.142857142857142,
+        "fp_per_hour_smoothed": 0.0
+      },
+      "best_epoch": 2,
+      "decision_threshold": 0.956762284040451,
+      "norm_mode": "global",
+      "params": 134772,
+      "macs_m": 3.1656,
+      "latency_ms": 2.0049619989003986,
+      "device": "cpu",
+      "config": {
+        "input_mode": "tokens_2d",
+        "segment_length": 1024,
+        "patch_size": 32,
+        "num_tokens": 23,
+        "token_dim": 32,
+        "stem_type": "conv",
+        "stem_kernels": [
+          15,
+          31,
+          63
+        ],
+        "d_model": 64,
+        "nhead": 4,
+        "num_layers": 2,
+        "dim_feedforward": 128,
+        "dropout": 0.15,
+        "attn_dropout": 0.1,
+        "drop_path_rate": 0.1,
+        "use_conv_module": true,
+        "conv_kernel_size": 5,
+        "use_macaron_ffn": true,
+        "norm_type": "layernorm",
+        "positional_encoding": "learnable",
+        "pooling": "attention",
+        "head_dropout": 0.1,
+        "num_classes": 1
+      },
+      "fold": "fold_chb03"
+    },
+    {
+      "accuracy": 0.9663182346109176,
+      "precision": 0.882943143812709,
+      "recall": 0.9198606271777003,
+      "specificity": 0.975609756097561,
+      "f1": 0.9010238907849829,
+      "roc_auc": 0.9830105986475495,
+      "cohen_kappa": 0.8807402330363262,
+      "confusion_matrix": [
+        [
+          1400,
+          35
+        ],
+        [
+          23,
+          264
+        ]
+      ],
+      "fp_per_hour": 43.90243902439024,
+      "fp_per_hour_smoothed": 0.0,
+      "fp_stats": {
+        "stride_seconds": 2.0,
+        "non_seizure_windows": 1435,
+        "non_seizure_hours": 0.7972222222222223,
+        "raw_false_positives": 35,
+        "fp_per_hour": 43.90243902439024,
+        "smoothed_false_alarms": 0,
+        "fp_per_hour_smoothed": 0.0
+      },
+      "at_threshold_0_5": {
+        "accuracy": 0.8699186991869918,
+        "precision": 0.563894523326572,
+        "recall": 0.9686411149825784,
+        "specificity": 0.8501742160278746,
+        "f1": 0.7128205128205128,
+        "cohen_kappa": 0.636166756903086,
+        "confusion_matrix": [
+          [
+            1220,
+            215
+          ],
+          [
+            9,
+            278
+          ]
+        ],
+        "fp_per_hour": 269.68641114982574,
+        "fp_per_hour_smoothed": 12.543554006968641
+      },
+      "best_epoch": 7,
+      "decision_threshold": 0.9511145353317261,
+      "norm_mode": "global",
+      "params": 134772,
+      "macs_m": 3.1656,
+      "latency_ms": 10.32762399991043,
+      "device": "cpu",
+      "config": {
+        "input_mode": "tokens_2d",
+        "segment_length": 1024,
+        "patch_size": 32,
+        "num_tokens": 23,
+        "token_dim": 32,
+        "stem_type": "conv",
+        "stem_kernels": [
+          15,
+          31,
+          63
+        ],
+        "d_model": 64,
+        "nhead": 4,
+        "num_layers": 2,
+        "dim_feedforward": 128,
+        "dropout": 0.15,
+        "attn_dropout": 0.1,
+        "drop_path_rate": 0.1,
+        "use_conv_module": true,
+        "conv_kernel_size": 5,
+        "use_macaron_ffn": true,
+        "norm_type": "layernorm",
+        "positional_encoding": "learnable",
+        "pooling": "attention",
+        "head_dropout": 0.1,
+        "num_classes": 1
+      },
+      "fold": "fold_chb05"
+    },
+    {
+      "accuracy": 0.935129740518962,
+      "precision": 0.75,
+      "recall": 0.9161676646706587,
+      "specificity": 0.9389221556886228,
+      "f1": 0.8247978436657682,
+      "roc_auc": 0.9481946287066586,
+      "cohen_kappa": 0.7854785478547854,
+      "confusion_matrix": [
+        [
+          784,
+          51
+        ],
+        [
+          14,
+          153
+        ]
+      ],
+      "fp_per_hour": 109.94011976047904,
+      "fp_per_hour_smoothed": 0.0,
+      "fp_stats": {
+        "stride_seconds": 2.0,
+        "non_seizure_windows": 835,
+        "non_seizure_hours": 0.4638888888888889,
+        "raw_false_positives": 51,
+        "fp_per_hour": 109.94011976047904,
+        "smoothed_false_alarms": 0,
+        "fp_per_hour_smoothed": 0.0
+      },
+      "at_threshold_0_5": {
+        "accuracy": 0.9491017964071856,
+        "precision": 0.8052631578947368,
+        "recall": 0.9161676646706587,
+        "specificity": 0.9556886227544911,
+        "f1": 0.8571428571428571,
+        "cohen_kappa": 0.8263337116912599,
+        "confusion_matrix": [
+          [
+            798,
+            37
+          ],
+          [
+            14,
+            153
+          ]
+        ],
+        "fp_per_hour": 79.76047904191617,
+        "fp_per_hour_smoothed": 0.0
+      },
+      "best_epoch": 3,
+      "decision_threshold": 0.2893148511648178,
+      "norm_mode": "global",
+      "params": 134772,
+      "macs_m": 3.1656,
+      "latency_ms": 5.46742600039579,
+      "device": "cpu",
+      "config": {
+        "input_mode": "tokens_2d",
+        "segment_length": 1024,
+        "patch_size": 32,
+        "num_tokens": 23,
+        "token_dim": 32,
+        "stem_type": "conv",
+        "stem_kernels": [
+          15,
+          31,
+          63
+        ],
+        "d_model": 64,
+        "nhead": 4,
+        "num_layers": 2,
+        "dim_feedforward": 128,
+        "dropout": 0.15,
+        "attn_dropout": 0.1,
+        "drop_path_rate": 0.1,
+        "use_conv_module": true,
+        "conv_kernel_size": 5,
+        "use_macaron_ffn": true,
+        "norm_type": "layernorm",
+        "positional_encoding": "learnable",
+        "pooling": "attention",
+        "head_dropout": 0.1,
+        "num_classes": 1
+      },
+      "fold": "fold_chb07"
+    },
+    {
+      "accuracy": 0.8479657387580299,
+      "precision": 1.0,
+      "recall": 0.08779443254817987,
+      "specificity": 1.0,
+      "f1": 0.16141732283464566,
+      "roc_auc": 0.7011917153088877,
+      "cohen_kappa": 0.13823331085637225,
+      "confusion_matrix": [
+        [
+          2335,
+          0
+        ],
+        [
+          426,
+          41
+        ]
+      ],
+      "fp_per_hour": 0.0,
+      "fp_per_hour_smoothed": 0.0,
+      "fp_stats": {
+        "stride_seconds": 2.0,
+        "non_seizure_windows": 2335,
+        "non_seizure_hours": 1.2972222222222223,
+        "raw_false_positives": 0,
+        "fp_per_hour": 0.0,
+        "smoothed_false_alarms": 0,
+        "fp_per_hour_smoothed": 0.0
+      },
+      "at_threshold_0_5": {
+        "accuracy": 0.8783012134189865,
+        "precision": 0.9565217391304348,
+        "recall": 0.2826552462526767,
+        "specificity": 0.9974304068522484,
+        "f1": 0.43636363636363634,
+        "cohen_kappa": 0.38998211091234347,
+        "confusion_matrix": [
+          [
+            2329,
+            6
+          ],
+          [
+            335,
+            132
+          ]
+        ],
+        "fp_per_hour": 4.62526766595289,
+        "fp_per_hour_smoothed": 0.0
+      },
+      "best_epoch": 6,
+      "decision_threshold": 0.9699048101902008,
+      "norm_mode": "global",
+      "params": 134772,
+      "macs_m": 3.1656,
+      "latency_ms": 4.488860999699682,
+      "device": "cpu",
+      "config": {
+        "input_mode": "tokens_2d",
+        "segment_length": 1024,
+        "patch_size": 32,
+        "num_tokens": 23,
+        "token_dim": 32,
+        "stem_type": "conv",
+        "stem_kernels": [
+          15,
+          31,
+          63
+        ],
+        "d_model": 64,
+        "nhead": 4,
+        "num_layers": 2,
+        "dim_feedforward": 128,
+        "dropout": 0.15,
+        "attn_dropout": 0.1,
+        "drop_path_rate": 0.1,
+        "use_conv_module": true,
+        "conv_kernel_size": 5,
+        "use_macaron_ffn": true,
+        "norm_type": "layernorm",
+        "positional_encoding": "learnable",
+        "pooling": "attention",
+        "head_dropout": 0.1,
+        "num_classes": 1
+      },
+      "fold": "fold_chb08"
+    },
+    {
+      "accuracy": 0.8850574712643678,
+      "precision": 0.5933609958506224,
+      "recall": 0.9862068965517241,
+      "specificity": 0.8648275862068966,
+      "f1": 0.7409326424870466,
+      "roc_auc": 0.9942449464922711,
+      "cohen_kappa": 0.6728462377317339,
+      "confusion_matrix": [
+        [
+          627,
+          98
+        ],
+        [
+          2,
+          143
+        ]
+      ],
+      "fp_per_hour": 243.3103448275862,
+      "fp_per_hour_smoothed": 7.448275862068965,
+      "fp_stats": {
+        "stride_seconds": 2.0,
+        "non_seizure_windows": 725,
+        "non_seizure_hours": 0.4027777777777778,
+        "raw_false_positives": 98,
+        "fp_per_hour": 243.3103448275862,
+        "smoothed_false_alarms": 3,
+        "fp_per_hour_smoothed": 7.448275862068965
+      },
+      "at_threshold_0_5": {
+        "accuracy": 0.7310344827586207,
+        "precision": 0.38258575197889183,
+        "recall": 1.0,
+        "specificity": 0.6772413793103448,
+        "f1": 0.5534351145038168,
+        "cohen_kappa": 0.4115674769488683,
+        "confusion_matrix": [
+          [
+            491,
+            234
+          ],
+          [
+            0,
+            145
+          ]
+        ],
+        "fp_per_hour": 580.9655172413793,
+        "fp_per_hour_smoothed": 52.137931034482754
+      },
+      "best_epoch": 1,
+      "decision_threshold": 0.7059862613677979,
+      "norm_mode": "global",
+      "params": 134772,
+      "macs_m": 3.1656,
+      "latency_ms": 2.9425079992506653,
+      "device": "cpu",
+      "config": {
+        "input_mode": "tokens_2d",
+        "segment_length": 1024,
+        "patch_size": 32,
+        "num_tokens": 23,
+        "token_dim": 32,
+        "stem_type": "conv",
+        "stem_kernels": [
+          15,
+          31,
+          63
+        ],
+        "d_model": 64,
+        "nhead": 4,
+        "num_layers": 2,
+        "dim_feedforward": 128,
+        "dropout": 0.15,
+        "attn_dropout": 0.1,
+        "drop_path_rate": 0.1,
+        "use_conv_module": true,
+        "conv_kernel_size": 5,
+        "use_macaron_ffn": true,
+        "norm_type": "layernorm",
+        "positional_encoding": "learnable",
+        "pooling": "attention",
+        "head_dropout": 0.1,
+        "num_classes": 1
+      },
+      "fold": "fold_chb09"
+    },
+    {
+      "accuracy": 0.7851063829787234,
+      "precision": 0.43410852713178294,
+      "recall": 0.9531914893617022,
+      "specificity": 0.7514893617021277,
+      "f1": 0.596537949400799,
+      "roc_auc": 0.9632630149388864,
+      "cohen_kappa": 0.4766839378238342,
+      "confusion_matrix": [
+        [
+          883,
+          292
+        ],
+        [
+          11,
+          224
+        ]
+      ],
+      "fp_per_hour": 447.3191489361702,
+      "fp_per_hour_smoothed": 35.234042553191486,
+      "fp_stats": {
+        "stride_seconds": 2.0,
+        "non_seizure_windows": 1175,
+        "non_seizure_hours": 0.6527777777777778,
+        "raw_false_positives": 292,
+        "fp_per_hour": 447.3191489361702,
+        "smoothed_false_alarms": 23,
+        "fp_per_hour_smoothed": 35.234042553191486
+      },
+      "at_threshold_0_5": {
+        "accuracy": 0.8695035460992908,
+        "precision": 0.5672823218997362,
+        "recall": 0.9148936170212766,
+        "specificity": 0.8604255319148936,
+        "f1": 0.7003257328990228,
+        "cohen_kappa": 0.6226930963773069,
+        "confusion_matrix": [
+          [
+            1011,
+            164
+          ],
+          [
+            20,
+            215
+          ]
+        ],
+        "fp_per_hour": 251.23404255319147,
+        "fp_per_hour_smoothed": 10.72340425531915
+      },
+      "best_epoch": 3,
+      "decision_threshold": 0.24430571496486664,
+      "norm_mode": "global",
+      "params": 134772,
+      "macs_m": 3.1656,
+      "latency_ms": 2.0246549998410046,
+      "device": "cpu",
+      "config": {
+        "input_mode": "tokens_2d",
+        "segment_length": 1024,
+        "patch_size": 32,
+        "num_tokens": 23,
+        "token_dim": 32,
+        "stem_type": "conv",
+        "stem_kernels": [
+          15,
+          31,
+          63
+        ],
+        "d_model": 64,
+        "nhead": 4,
+        "num_layers": 2,
+        "dim_feedforward": 128,
+        "dropout": 0.15,
+        "attn_dropout": 0.1,
+        "drop_path_rate": 0.1,
+        "use_conv_module": true,
+        "conv_kernel_size": 5,
+        "use_macaron_ffn": true,
+        "norm_type": "layernorm",
+        "positional_encoding": "learnable",
+        "pooling": "attention",
+        "head_dropout": 0.1,
+        "num_classes": 1
+      },
+      "fold": "fold_chb10"
+    },
+    {
+      "accuracy": 0.9512694512694513,
+      "precision": 0.9137931034482759,
+      "recall": 0.7813267813267813,
+      "specificity": 0.9852579852579852,
+      "f1": 0.8423841059602649,
+      "roc_auc": 0.9660148868994078,
+      "cohen_kappa": 0.8137715179968701,
+      "confusion_matrix": [
+        [
+          2005,
+          30
+        ],
+        [
+          89,
+          318
+        ]
+      ],
+      "fp_per_hour": 26.535626535626538,
+      "fp_per_hour_smoothed": 0.0,
+      "fp_stats": {
+        "stride_seconds": 2.0,
+        "non_seizure_windows": 2035,
+        "non_seizure_hours": 1.1305555555555555,
+        "raw_false_positives": 30,
+        "fp_per_hour": 26.535626535626538,
+        "smoothed_false_alarms": 0,
+        "fp_per_hour_smoothed": 0.0
+      },
+      "at_threshold_0_5": {
+        "accuracy": 0.95004095004095,
+        "precision": 0.9641693811074918,
+        "recall": 0.7272727272727273,
+        "specificity": 0.9945945945945946,
+        "f1": 0.8291316526610645,
+        "cohen_kappa": 0.8005449591280653,
+        "confusion_matrix": [
+          [
+            2024,
+            11
+          ],
+          [
+            111,
+            296
+          ]
+        ],
+        "fp_per_hour": 9.72972972972973,
+        "fp_per_hour_smoothed": 0.0
+      },
+      "best_epoch": 1,
+      "decision_threshold": 0.3088091313838959,
+      "norm_mode": "global",
+      "params": 134772,
+      "macs_m": 3.1656,
+      "latency_ms": 1.9732060004025698,
+      "device": "cpu",
+      "config": {
+        "input_mode": "tokens_2d",
+        "segment_length": 1024,
+        "patch_size": 32,
+        "num_tokens": 23,
+        "token_dim": 32,
+        "stem_type": "conv",
+        "stem_kernels": [
+          15,
+          31,
+          63
+        ],
+        "d_model": 64,
+        "nhead": 4,
+        "num_layers": 2,
+        "dim_feedforward": 128,
+        "dropout": 0.15,
+        "attn_dropout": 0.1,
+        "drop_path_rate": 0.1,
+        "use_conv_module": true,
+        "conv_kernel_size": 5,
+        "use_macaron_ffn": true,
+        "norm_type": "layernorm",
+        "positional_encoding": "learnable",
+        "pooling": "attention",
+        "head_dropout": 0.1,
+        "num_classes": 1
+      },
+      "fold": "fold_chb11"
+    }
+  ],
+  "aggregate_at_0_5": {
+    "accuracy": {
+      "mean": 0.8878249185991253,
+      "std": 0.06819840488968994,
+      "n_folds": 9
+    },
+    "precision": {
+      "mean": 0.754582739036027,
+      "std": 0.21345678977366792,
+      "n_folds": 9
+    },
+    "recall": {
+      "mean": 0.7568786447680148,
+      "std": 0.26591394403260926,
+      "n_folds": 9
+    },
+    "specificity": {
+      "mean": 0.9140141733653473,
+      "std": 0.1013578661043853,
+      "n_folds": 9
+    },
+    "f1": {
+      "mean": 0.6847586617392998,
+      "std": 0.17091198537137983,
+      "n_folds": 9
+    },
+    "cohen_kappa": {
+      "mean": 0.6259333789363946,
+      "std": 0.1900624698705267,
+      "n_folds": 9
+    },
+    "fp_per_hour": {
+      "mean": 154.77448794237492,
+      "std": 182.4441589878935,
+      "n_folds": 9
+    },
+    "fp_per_hour_smoothed": {
+      "mean": 8.378321032974505,
+      "std": 16.189604444145182,
+      "n_folds": 9
+    }
+  }
+}

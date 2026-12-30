@@ -137,21 +137,26 @@ def _get_morlet_bank(sig_len: int) -> tuple[torch.Tensor, list[tuple[int, int, i
     return wav_rfft, meta
 
 
-def scalogram_batch(windows: np.ndarray) -> np.ndarray:
+def scalogram_batch(windows: np.ndarray, chunk_size: int = 128) -> np.ndarray:
     """Exact vectorized Morlet scalogram mean power (N, 23, 32) matching pywt.cwt."""
     if windows.ndim != 3:
         raise ValueError(f"Expected (N, C, L) windows, got {windows.shape}")
+    if len(windows) == 0:
+        return np.empty((0, windows.shape[1], len(SCALES)), dtype=np.float32)
     sig_len = windows.shape[-1]
     wav_rfft, meta = _get_morlet_bank(sig_len)
     nfft = (wav_rfft.shape[-1] - 1) * 2
-    wt = torch.from_numpy(np.ascontiguousarray(windows, dtype=np.float32))
-    x_fft = torch.fft.rfft(wt, n=nfft, dim=-1)
-    conv = torch.fft.irfft(x_fft.unsqueeze(2) * wav_rfft.view(1, 1, len(SCALES), -1), n=nfft, dim=-1)
-    feats = torch.empty((wt.shape[0], wt.shape[1], len(SCALES)), dtype=torch.float32)
-    for si, (s, conv_len, sl_start, sl_end) in enumerate(meta):
-        coef = -math.sqrt(s) * torch.diff(conv[:, :, si, :conv_len], dim=-1)
-        coef = coef[:, :, sl_start:sl_end]
-        feats[:, :, si] = (coef * coef).mean(dim=-1)
+    feats = torch.empty((len(windows), windows.shape[1], len(SCALES)), dtype=torch.float32)
+    scale_view = wav_rfft.view(1, 1, len(SCALES), -1)
+    for start in range(0, len(windows), chunk_size):
+        end = min(start + chunk_size, len(windows))
+        wt = torch.from_numpy(np.ascontiguousarray(windows[start:end], dtype=np.float32))
+        x_fft = torch.fft.rfft(wt, n=nfft, dim=-1)
+        conv = torch.fft.irfft(x_fft.unsqueeze(2) * scale_view, n=nfft, dim=-1)
+        for si, (s, conv_len, sl_start, sl_end) in enumerate(meta):
+            coef = -math.sqrt(s) * torch.diff(conv[:, :, si, :conv_len], dim=-1)
+            coef = coef[:, :, sl_start:sl_end]
+            feats[start:end, :, si] = (coef * coef).mean(dim=-1)
     return feats.numpy()
 
 
